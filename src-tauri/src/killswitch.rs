@@ -771,7 +771,7 @@ pub fn show_ifeo_blocked_dialog() {
         fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, utype: u32) -> i32;
     }
 
-    let msg = "⚠️ ToolHub Sentinel: Прямой запуск Claude перехвачен!\n\n\
+    let msg = "ToolHub Sentinel: Прямой запуск Claude перехвачен!\n\n\
 Запуск Claude заблокирован на аппаратном уровне (IFEO Safe Guard).\n\
 Это предотвращает случайную утечку реального IP и перманентный бан аккаунта Anthropic.\n\n\
 Как безопасно запустить Claude:\n\

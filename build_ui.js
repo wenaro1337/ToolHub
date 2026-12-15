@@ -6,64 +6,11 @@ const stylesPath = path.join(uiDir, 'styles.css');
 const appPath = path.join(uiDir, 'app.js');
 const indexPath = path.join(uiDir, 'index.html');
 
-const stylesCss = fs.readFileSync(stylesPath, 'utf8');
+const stylesCss = [stylesPath, path.join(uiDir, 'desktop.css')]
+    .map(file => fs.readFileSync(file, 'utf8')).join('\n');
 const appJs = fs.readFileSync(appPath, 'utf8');
 
-const initialOptionsHtml = `
-    <div style="margin-bottom: 12px;">
-        <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 1 -->
-        <div class="toggle-card active" id="card-toggle-video" role="button" tabindex="0" onclick="toggleOption('enable_video')">
-            <div class="toggle-info">
-                <div class="toggle-title-row">
-                    <span class="toggle-title">Хуманизация видеоряда (Anti-pHash)</span>
-                    <span class="mini-tag mini-tag-emerald">Anti-pHash + Шум</span>
-                </div>
-                <div class="toggle-sub">Зум 1.8%, динамический шум сенсора, калибровка линзы</div>
-            </div>
-            <div class="toggle-slider">
-                <div class="toggle-thumb"></div>
-            </div>
-        </div>
-
-        <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 2 -->
-        <div class="toggle-card active" id="card-toggle-audio" role="button" tabindex="0" onclick="toggleOption('enable_audio')">
-            <div class="toggle-info">
-                <div class="toggle-title-row">
-                    <span class="toggle-title">Маскировка нейроголоса (Audio DSP)</span>
-                    <span class="mini-tag mini-tag-cyan">Срез 12 kHz + Комнатный тон</span>
-                </div>
-                <div class="toggle-sub">Фоновый тон -52 dBFS, частоты 7–17 kHz, фазовый джиттер</div>
-            </div>
-            <div class="toggle-slider">
-                <div class="toggle-thumb"></div>
-            </div>
-        </div>
-
-        <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 3 -->
-        <div class="toggle-card active" id="card-toggle-c2pa" role="button" tabindex="0" onclick="toggleOption('enable_c2pa')">
-            <div class="toggle-info">
-                <div class="toggle-title-row">
-                    <span class="toggle-title">Зачистка C2PA и метаданных</span>
-                    <span class="mini-tag mini-tag-purple">Apple QuickTime</span>
-                </div>
-                <div class="toggle-sub">Стирание манифестов ИИ и маскировка под Apple QuickTime</div>
-            </div>
-            <div class="toggle-slider">
-                <div class="toggle-thumb"></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="input-group">
-        <label>Зернистость матрицы камеры (по умолчанию: 12, диапазон: 8–20):</label>
-        <input type="number" id="opt-grain" class="input-text" value="12" min="8" max="20">
-    </div>
-
-    <div class="input-group" style="margin-top: 8px;">
-        <label>Уровень фонового комнатного тона (по умолчанию: 0.35):</label>
-        <input type="number" step="0.05" id="opt-roomtone" class="input-text" value="0.35">
-    </div>
-`;
+const { version } = require('./src-tauri/tauri.conf.json');
 
 // Window Global Function Exports
 const globalBindings = `
@@ -153,7 +100,7 @@ ${stylesCss}
 
     <!-- МОДАЛЬНОЕ ОКНО СПРАВКИ -->
     <div id="modal-overlay" class="modal-backdrop hidden" onclick="closeModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <div style="width: 22px; height: 22px; background: #fff; border-radius: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -165,7 +112,7 @@ ${stylesCss}
                     </div>
                     <span class="modal-title" id="modal-title">Справка</span>
                 </div>
-                <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+                <button class="modal-close-btn" aria-label="Закрыть" onclick="closeModal()">&times;</button>
             </div>
             <div class="modal-body" id="modal-content">
                 <!-- Контент модалки -->
@@ -175,7 +122,7 @@ ${stylesCss}
 
     <!-- ВЫДВИЖНАЯ ШТОРКА ЛОГОВ (SLIDE-OVER DRAWER) -->
     <div id="logs-drawer-backdrop" class="drawer-backdrop hidden" onclick="toggleLogsDrawer(false)">
-        <aside class="logs-drawer" onclick="event.stopPropagation()">
+        <aside class="logs-drawer" role="dialog" aria-modal="true" aria-label="Журнал" onclick="event.stopPropagation()">
             <div class="drawer-header">
                 <div class="drawer-title-row">
                     <div style="width: 22px; height: 22px; background: #fff; border-radius: 5px; display: flex; align-items: center; justify-content: center; margin-right: 6px; flex-shrink: 0;">
@@ -185,8 +132,8 @@ ${stylesCss}
                             <rect x="151" y="151" width="211" height="211"/>
                         </svg>
                     </div>
-                    <span class="drawer-title">Журнал выполнения</span>
-                    <span class="mini-tag mini-tag-cyan" id="logs-count-badge">2 записи</span>
+                    <span class="drawer-title">Журнал</span>
+                    <span class="mini-tag mini-tag-cyan" id="logs-count-badge">0 записей</span>
                 </div>
                 <div class="drawer-actions">
                     <button type="button" class="mini-tool-btn" onclick="copyAllLogs(this)" title="Скопировать все логи">
@@ -197,12 +144,10 @@ ${stylesCss}
                         <svg class="icon" viewBox="0 0 24 24" style="width: 12px; height: 12px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                         Очистить
                     </button>
-                    <button type="button" class="modal-close-btn" onclick="toggleLogsDrawer(false)">&times;</button>
+                    <button type="button" class="modal-close-btn" aria-label="Закрыть" onclick="toggleLogsDrawer(false)">&times;</button>
                 </div>
             </div>
             <div class="drawer-body" id="console">
-                <span class="log-line log-info">[СИСТЕМА] ToolHub запущен и готов к работе.</span>
-                <span class="log-line">[ГОТОВНОСТЬ] Выберите файл для запуска конвейера.</span>
             </div>
         </aside>
     </div>
@@ -210,7 +155,7 @@ ${stylesCss}
     <!-- САЙДБАР С ПОИСКОМ -->
     <aside class="sidebar">
         <div class="brand-header">
-            <div class="brand-icon" title="ToolHub Studio">
+            <div class="brand-icon" title="ToolHub ">
                 <svg viewBox="0 0 512 512" style="width: 17px; height: 17px; fill: #000; display: block;">
                     <path fill-rule="evenodd" d="M0 0h362v362H0V0zm60 60h241v241H60V60z"/>
                     <path fill-rule="evenodd" d="M151 151h361v361H151V151zm60 60h241v241H211V211z"/>
@@ -218,72 +163,70 @@ ${stylesCss}
                 </svg>
             </div>
             <span class="brand-title">ToolHub</span>
-            <span class="brand-badge">STUDIO</span>
+            <span class="brand-badge">v${version}</span>
         </div>
 
         <!-- ПОИСК ИНСТРУМЕНТОВ В САЙДБАРЕ -->
         <div class="sidebar-search">
             <svg class="icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; color: var(--text-dim);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="tool-search" placeholder="Поиск инструментов..." oninput="filterSidebarTools(this.value)">
+            <input type="search" id="tool-search" aria-label="Поиск инструментов" placeholder="Поиск" oninput="filterSidebarTools(this.value)">
+            <kbd>Ctrl K</kbd>
         </div>
 
         <!-- СПИСОК ИНСТРУМЕНТОВ (СКРОЛЛИРУЕМЫЙ, БЕЗ СКРОЛЛБАРА) -->
         <div id="tools-nav-list">
-            <div class="nav-category" style="margin-top: 2px;">Инструменты</div>
+            <div class="nav-category" style="margin-top: 2px;">Медиа</div>
             <button type="button" class="tool-link active" data-tool="master_humanizer" data-title="полная хуманизация видео снятие детекции ии c2pa tiktok reels shorts" onclick="switchTool('master_humanizer')">
                 <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">Полная хуманизация видео</span>
-                    <span class="tool-link-sub">Снятие детекции ИИ и C2PA</span>
+                    <span class="tool-link-title">Обработка видео</span>
                 </div>
             </button>
 
             <button type="button" class="tool-link" data-tool="inspector" data-title="проверка файла на метки ии инспектор c2pa кодеков" onclick="switchTool('inspector')">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">Проверка файла на метки ИИ</span>
-                    <span class="tool-link-sub">Инспектор C2PA и кодеков</span>
+                    <span class="tool-link-title">Проверка файла</span>
                 </div>
             </button>
 
             <!-- РАЗДЕЛ: СИСТЕМА И УТИЛИТЫ -->
-            <div class="nav-category">Система и утилиты</div>
+            <div class="nav-category">Система</div>
 
             <button type="button" class="tool-link" data-tool="port_manager" data-title="порты сокеты процессы port killer listen tcp kill task netstat pid eaddrinuse" onclick="switchTool('port_manager')">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">Монитор портов и процессов</span>
-                    <span class="tool-link-sub">Занятые сокеты и PID</span>
+                    <span class="tool-link-title">Порты и процессы</span>
                 </div>
             </button>
 
             <button type="button" class="tool-link" data-tool="keep_awake" data-title="антисон awake сон спящий режим таймер экран бодрствование" onclick="switchTool('keep_awake')">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">Режим Антисон</span>
-                    <span class="tool-link-sub">Предотвращение сна ПК</span>
+                    <span class="tool-link-title">Таймер сна</span>
                 </div>
             </button>
 
             <button type="button" class="tool-link" data-tool="app_uninstaller" data-title="деинсталлятор удаление программ очистка хвостов bcu bulk crap uninstaller bloatware реестр мусор" onclick="switchTool('app_uninstaller')">
                 <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">Деинсталлятор & Хвосты</span>
-                    <span class="tool-link-sub">Тихий снос и остаточный мусор</span>
+                    <span class="tool-link-title">Удаление программ</span>
                 </div>
             </button>
 
             <!-- РАЗДЕЛ: НЕЙРОСЕТИ -->
-            <div class="nav-category">Нейросети</div>
+            <button type="button" class="tool-link" data-tool="color_inspector" data-title="цвет пипетка контраст hex rgb hsl wcag tailwind" onclick="switchTool('color_inspector')">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l3-3a2.83 2.83 0 0 1 4 4l-3 3m-7-5 8 8m-6-6L4 16v4h4l9-9"/></svg>
+                <span class="tool-link-title">Пипетка</span>
+            </button>
+            <div class="nav-category">Сервисы</div>
 
             <button type="button" class="tool-link" data-tool="claude_code" data-title="claude code ai sentinel anthropic антибан kyc ip net coffee аудит сброс хвид отпечаток телеметрия" onclick="switchTool('claude_code')">
                 <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 <div class="tool-link-text" style="width: 100%;">
                     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-                        <span class="tool-link-title">Claude Code & Sentinel</span>
-                        <span class="mini-tag mini-tag-emerald" style="font-size: 8px; padding: 1px 5px;">SENTINEL</span>
+                        <span class="tool-link-title">Claude Code</span>
                     </div>
-                    <span class="tool-link-sub">Антибан, Сетевой аудит, Изоляция</span>
                 </div>
             </button>
 
@@ -292,28 +235,26 @@ ${stylesCss}
                 <div class="tool-link-text" style="width: 100%;">
                     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                         <span class="tool-link-title">ChatGPT</span>
-                        <span class="mini-tag mini-tag-amber" style="font-size: 8px; padding: 1px 5px;">В РАЗРАБОТКЕ</span>
                     </div>
-                    <span class="tool-link-sub">Отпечаток и сессии (Codex)</span>
                 </div>
             </button>
 
-            <div class="nav-category">Интеграции</div>
+
             <button type="button" class="tool-link" data-tool="mcp_api" data-title="mcp ai интеграция api модель cursor claude агенты" onclick="switchTool('mcp_api')">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"></path><path d="M18 8h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4"></path><circle cx="8" cy="12" r="2"></circle></svg>
                 <div class="tool-link-text">
-                    <span class="tool-link-title">MCP & AI Интеграция</span>
-                    <span class="tool-link-sub">API для подключения AI-агентов</span>
+                    <span class="tool-link-title">MCP и API</span>
                 </div>
             </button>
+            <p id="no-tools" hidden role="status">Ничего не найдено</p>
         </div>
 
         <!-- ФУТЕР САЙДБАРА: ХАРАКТЕРИСТИКИ ПК + Ч/Б ИКОНКА НАСТРОЕК -->
         <div class="sidebar-footer-row">
-            <button type="button" class="system-status-btn compact" id="btn-system-specs" onclick="switchTool('system_specs')" title="Характеристики ПК и HWID">
+            <button type="button" class="system-status-btn compact" id="btn-system-specs" onclick="switchTool('system_specs')" title="О компьютере и HWID">
                 <div class="sys-badge-dot"></div>
                 <div class="sys-btn-text">
-                    <span class="sys-title">Характеристики ПК</span>
+                    <span class="sys-title">О компьютере</span>
                     <span class="sys-sub" id="sys-short-summary">Загрузка данных...</span>
                 </div>
             </button>
@@ -331,20 +272,20 @@ ${stylesCss}
     <main class="workspace">
         <header class="top-navbar">
             <div class="active-tool-header">
-                <h1 id="tool-name">Полная хуманизация видео</h1>
+                <h1 id="tool-name">Обработка видео</h1>
                 <span id="tool-pill" style="display: none;"></span>
             </div>
 
             <!-- ДЕЙСТВИЯ В НАВБАРЕ -->
             <div class="nav-actions">
                 <!-- КНОПКА ЖУРНАЛА ЛОГОВ (ТОЛЬКО ИКОНКА) -->
-                <button type="button" class="action-badge-btn icon-only" id="btn-toggle-logs" onclick="toggleLogsDrawer()" title="Журнал логов">
+                <button type="button" class="action-badge-btn icon-only" id="btn-toggle-logs" onclick="toggleLogsDrawer()" title="Журнал">
                     <svg class="icon" style="width: 14px; height: 14px; stroke: var(--accent-cyan);" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
                     <span class="status-pulse-dot" id="log-status-dot"></span>
                 </button>
 
                 <!-- КНОПКА СПРАВКИ (ТОЛЬКО ИКОНКА) -->
-                <button type="button" class="action-badge-btn icon-only" onclick="openModal()" title="Справка и советы">
+                <button type="button" class="action-badge-btn icon-only" onclick="openModal()" title="Справка (F1)">
                     <svg class="icon" style="width: 14px; height: 14px; stroke: var(--accent-emerald);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                 </button>
             </div>
@@ -355,26 +296,26 @@ ${stylesCss}
 
                 <div id="file-selection-area">
                     <div class="card-title">
-                        <span>Исходный медиафайл</span>
+                        <span>Исходный файл</span>
                     </div>
 
-                    <div class="dropzone" id="dropzone" onclick="document.getElementById('file-picker').click()">
+                    <div class="dropzone" tabindex="0" role="button" id="dropzone" onclick="document.getElementById('file-picker').click()">
                         <div class="dropzone-icon">
                             <svg class="icon" style="width: 26px; height: 26px;" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                         </div>
-                        <div class="dropzone-text" id="dropzone-label">Перетащите видео сюда или нажмите для выбора</div>
+                        <div class="dropzone-text" id="dropzone-label">Выберите файл или перетащите его сюда</div>
                         <div class="dropzone-sub">MP4, MOV, WEBM, WAV, MP3</div>
                         <input type="file" id="file-picker" style="display: none;" onchange="handleFileSelect(event)">
                     </div>
 
                     <div class="input-group" style="margin-top: 12px;">
-                        <label>Или укажите локальный путь к файлу:</label>
+                        <label for="input-path">Путь к файлу</label>
                         <input type="text" id="input-path" class="input-text" placeholder="C:\\path\\to\\video.mp4">
                     </div>
                 </div>
 
                 <div id="dynamic-options">
-${initialOptionsHtml}
+
                 </div>
 
                 <!-- КНОПКА ЗАПУСКА -->
@@ -387,13 +328,13 @@ ${initialOptionsHtml}
                     <div class="processing-spinner"></div>
                     <div class="processing-content">
                         <div class="processing-title-row">
-                            <span class="processing-title">Выполняется обработка видео...</span>
+                            <span class="processing-title">Обработка файла</span>
                             <span class="processing-job" id="processing-job-id"></span>
                         </div>
-                        <div class="processing-log-preview" id="processing-log-preview">[ГОТОВНОСТЬ] Запуск конвейера...</div>
+                        <div class="processing-log-preview" id="processing-log-preview">Подготовка файла…</div>
                     </div>
                     <button type="button" class="btn-subtle" onclick="toggleLogsDrawer(true)">
-                        Открыть логи &rarr;
+                        Открыть журнал
                     </button>
                 </div>
 
@@ -404,7 +345,7 @@ ${initialOptionsHtml}
                         <span id="result-text" class="result-text"></span>
                     </div>
                     <div class="result-btn-row">
-                        <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 11px;" onclick="toggleLogsDrawer(true)">Смотреть логи</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 11px;" onclick="toggleLogsDrawer(true)">Открыть журнал</button>
                         <button type="button" class="btn-primary" style="padding: 5px 14px; font-size: 11px;" onclick="openOutputFolder()">Открыть папку</button>
                     </div>
                 </div>
@@ -414,6 +355,7 @@ ${initialOptionsHtml}
 
     <!-- ВСТРОЕННЫЙ СКРИПТ (СИНХРОННЫЙ, БЕЗ СЕТЕВЫХ ЗАПРОСОВ К ФАЙЛАМ) -->
     <script>
+const toolHubVersion = '${version}';
 ${appJs}
 
 ${globalBindings}
