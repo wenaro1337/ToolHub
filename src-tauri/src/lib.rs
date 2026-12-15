@@ -63,12 +63,12 @@ pub fn run(start_minimized: bool) {
 
             // Create tray menu
             let is_safe = killswitch::NETWORK_IS_SAFE.load(std::sync::atomic::Ordering::SeqCst);
-            let claude_title = if is_safe { "🟢 Claude Code (Активен)" } else { "🔴 Claude Code (Заблокирован)" };
+            let claude_title = if is_safe { "Claude Code (Активен)" } else { "Claude Code (Заблокирован)" };
 
             let show_item = MenuItem::with_id(app, "show", "Показать ToolHub", true, None::<&str>)?;
             let sep1 = PredefinedMenuItem::separator(app)?;
             let claude_item = MenuItem::with_id(app, "claude", claude_title, true, None::<&str>)?;
-            let chatgpt_item = MenuItem::with_id(app, "chatgpt", "🟡 ChatGPT (В разработке)", true, None::<&str>)?;
+            let chatgpt_item = MenuItem::with_id(app, "chatgpt", "ChatGPT (В разработке)", true, None::<&str>)?;
             let sep2 = PredefinedMenuItem::separator(app)?;
             let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
             let tray_menu = Menu::with_items(app, &[&show_item, &sep1, &claude_item, &chatgpt_item, &sep2, &quit_item])?;
@@ -130,11 +130,11 @@ pub fn run(start_minimized: bool) {
                             let safe = killswitch::NETWORK_IS_SAFE.load(std::sync::atomic::Ordering::SeqCst);
                             let enabled = killswitch::KILLSWITCH_ENABLED.load(std::sync::atomic::Ordering::SeqCst);
                             let title = if !enabled {
-                                "⚪ Claude Code (Kill-Switch выкл)"
+                                "Claude Code (Kill-Switch выкл)"
                             } else if safe {
-                                "🟢 Claude Code (Активен)"
+                                "Claude Code (Активен)"
                             } else {
-                                "🔴 Claude Code (Заблокирован)"
+                                "Claude Code (Заблокирован)"
                             };
                             let _ = claude_item_for_tray.set_text(title);
                         }

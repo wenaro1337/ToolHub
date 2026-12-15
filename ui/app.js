@@ -404,7 +404,7 @@ const appIpc = {
     async checkForUpdates() {
         return this.invoke('check_for_updates', {}, async () => ({
             available: false,
-            current_version: '0.2.3',
+            current_version: toolHubVersion,
             version: '',
             body: null
         }));
@@ -575,7 +575,7 @@ function updatePlatformTexts(platform) {
         toolsData.keep_awake.pill = mac ? "macOS • Энергосбережение" : "Windows • Электропитание";
     }
     if (toolsData.app_settings) {
-        toolsData.app_settings.pill = `ToolHub Studio • ${mac ? 'macOS' : 'Windows'}`;
+        toolsData.app_settings.pill = `ToolHub • ${mac ? 'macOS' : 'Windows'}`;
     }
 
     if (toolsData[currentTool]) {
@@ -659,30 +659,17 @@ const toolState = {
 
 const toolsData = {
     master_humanizer: {
-        name: "Полная хуманизация видео",
+        name: "Обработка видео",
         pill: "TikTok / Reels / Shorts",
         isExecutable: true,
-        modalContent: `
-            <div class="modal-section-title">Что делает инструмент:</div>
-            <p class="modal-text">Единый конвейер: удаляет метки авторства нейросетей (C2PA манифесты), изменяет цифровой отпечаток видеоряда (Anti-pHash) и делает голос живым.</p>
-
-            <div class="modal-section-title">Какую проблему решает:</div>
-            <p class="modal-text">Если загрузить «сырой» рендер из Midjourney/Sora или чужую нарезку, алгоритм TikTok за секунду сверяет хэш и метаданные. Ролик либо получает статус <strong>«Не подходит для ленты рекомендаций»</strong>, либо виснет на 200 просмотрах.</p>
-
-            <div class="modal-section-title">Как работает под капотом:</div>
-            <p class="modal-text">
-                1. <strong>Видео</strong>: сдвигает pHash на 40+ бит за счёт микро-масштаба (1.8%), динамического шума сенсора PRNU и коррекции линзы.<br>
-                2. <strong>Звук</strong>: подмешивает комнатный тон (-52 dBFS), восстанавливает частоты выше 12 kHz (срез OpenAI TTS) и сбивает водяные знаки ElevenLabs/SynthID.<br>
-                3. <strong>Заголовки</strong>: стирает C2PA/XMP и маскирует кодек под съемку iPhone.
-            </p>
-        `,
+        modalContent: '<p class="modal-text">Выберите файл и укажите, какие дорожки обработать. Удаление метаданных меняет сведения об авторстве и происхождении файла. Сохраните оригинал.</p>',
         options: `
             <div style="margin-bottom: 12px;">
                 <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 1 -->
-                <div class="toggle-card active" id="card-toggle-video" onclick="toggleOption('enable_video')">
+                <div class="toggle-card active" role="button" tabindex="0" id="card-toggle-video" onclick="toggleOption('enable_video')">
                     <div class="toggle-info">
                         <div class="toggle-title-row">
-                            <span class="toggle-title">Хуманизация видеоряда (Anti-pHash)</span>
+                            <span class="toggle-title">Изображение</span>
                             <span class="mini-tag mini-tag-emerald">Anti-pHash + Шум</span>
                         </div>
                         <div class="toggle-sub">Зум 1.8%, динамический шум сенсора, калибровка линзы</div>
@@ -693,10 +680,10 @@ const toolsData = {
                 </div>
 
                 <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 2 -->
-                <div class="toggle-card active" id="card-toggle-audio" onclick="toggleOption('enable_audio')">
+                <div class="toggle-card active" role="button" tabindex="0" id="card-toggle-audio" onclick="toggleOption('enable_audio')">
                     <div class="toggle-info">
                         <div class="toggle-title-row">
-                            <span class="toggle-title">Маскировка нейроголоса (Audio DSP)</span>
+                            <span class="toggle-title">Звук</span>
                             <span class="mini-tag mini-tag-cyan">Срез 12 kHz + Комнатный тон</span>
                         </div>
                         <div class="toggle-sub">Фоновый тон -52 dBFS, частоты 7–17 kHz, фазовый джиттер</div>
@@ -707,13 +694,13 @@ const toolsData = {
                 </div>
 
                 <!-- ИНТЕРАКТИВНЫЙ СЛАЙДЕР 3 -->
-                <div class="toggle-card active" id="card-toggle-c2pa" onclick="toggleOption('enable_c2pa')">
+                <div class="toggle-card active" role="button" tabindex="0" id="card-toggle-c2pa" onclick="toggleOption('enable_c2pa')">
                     <div class="toggle-info">
                         <div class="toggle-title-row">
-                            <span class="toggle-title">Зачистка C2PA и метаданных</span>
+                            <span class="toggle-title">Метаданные</span>
                             <span class="mini-tag mini-tag-purple">Apple QuickTime</span>
                         </div>
-                        <div class="toggle-sub">Стирание манифестов ИИ и маскировка под Apple QuickTime</div>
+                        <div class="toggle-sub">Удалить сведения C2PA и изменить заголовки контейнера</div>
                     </div>
                     <div class="toggle-slider">
                         <div class="toggle-thumb"></div>
@@ -722,39 +709,30 @@ const toolsData = {
             </div>
 
             <div class="input-group">
-                <label>Зернистость матрицы камеры (по умолчанию: 12, диапазон: 8–20):</label>
+                <label for="opt-grain">Зернистость (8–20)</label>
                 <input type="number" id="opt-grain" class="input-text" value="12" min="8" max="20">
             </div>
 
             <div class="input-group" style="margin-top: 8px;">
-                <label>Уровень фонового комнатного тона (по умолчанию: 0.35):</label>
+                <label for="opt-roomtone">Громкость фона</label>
                 <input type="number" step="0.05" id="opt-roomtone" class="input-text" value="0.35">
             </div>
         `
     },
 
     inspector: {
-        name: "Проверка файла на метки ИИ",
+        name: "Проверка файла",
         pill: "Инспектор C2PA и кодеков",
         isExecutable: true,
-        modalContent: `
-            <div class="modal-section-title">Что делает инспектор:</div>
-            <p class="modal-text">Сканирует медиафайл перед публикацией, считывая внутренние ISOBMFF-боксы, метаданные кодеков и потоков.</p>
-
-            <div class="modal-section-title">Зачем это нужно:</div>
-            <p class="modal-text">Помогает на 100% убедиться, что видео не содержит скрытых манифестов генерации ИИ, пометок FFmpeg Lavf или некорректных параметров потока.</p>
-        `,
-        options: `<p style="font-size: 12px; color: var(--text-dim); line-height: 1.5;">Нажмите «Запустить обработку» для вывода детального отчета в терминал справа.</p>`
+        modalContent: '<p class="modal-text">Проверка читает метаданные и сведения о кодеках. Отчёт появится в журнале. Отсутствие меток не подтверждает происхождение файла.</p>',
+        options: `<p class="report-note">Отчёт о метаданных и кодеках появится в журнале.</p>`
     },
 
     mcp_api: {
-        name: "MCP & AI Интеграция",
+        name: "MCP и API",
         pill: "Model Context Protocol / API",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Что такое MCP сервер в ToolHub:</div>
-            <p class="modal-text">ToolHub предоставляет локальный программный интерфейс (REST & JSON-RPC) по протоколу Model Context Protocol (MCP). Это позволяет AI-агентам (в Cursor, Claude Desktop, Antigravity) напрямую вызывать инструменты ToolHub без необходимости ручного управления.</p>
-        `,
+        modalContent: '<p class="modal-text">Здесь указаны адрес локального сервера ToolHub и методы HTTP API.</p>',
         options: `
             <div class="card" style="margin-bottom: 12px; padding: 14px;">
                 <div class="card-title">Конфигурация для Claude Desktop / Cursor:</div>
@@ -769,7 +747,7 @@ const toolsData = {
             </div>
 
             <div class="card" style="padding: 14px;">
-                <div class="card-title">Доступные эндпоинты для вызова агентами:</div>
+                <div class="card-title">Методы API</div>
                 <ul style="font-size: 12px; color: var(--text-medium); margin-left: 18px; margin-top: 8px; line-height: 1.8;">
                     <li><code>POST /api/run</code> — запуск задачи (параметры: tool, input_path, params)</li>
                     <li><code>GET /api/status?job_id=...</code> — опрос статуса и логов выполнения</li>
@@ -781,15 +759,10 @@ const toolsData = {
     },
 
     system_specs: {
-        name: "Характеристики ПК",
+        name: "О компьютере",
         pill: isMacOS() ? "macOS (Apple Silicon / Intel)" : "Windows 10 / 11 (64-bit)",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Аппаратные компоненты и система:</div>
-            <p class="modal-text">Мониторинг физических компонентов машины: точная модель процессора, графический адаптер, состояние памяти, занятость накопителей и системный идентификатор оборудования (${isMacOS() ? 'IOPlatformUUID' : 'HWID / MachineGuid'}).</p>
-            <div class="modal-section-title">Быстрый запуск утилит:</div>
-            <p class="modal-text">Кнопки внизу экрана позволяют в 1 клик открыть системные панели управления ${isMacOS() ? 'macOS (Activity Monitor, Настройки, Дисковая утилита, Терминал)' : 'Windows (Редактор реестра regedit, Диспетчер задач, Диспетчер устройств, Управление дисками)'} напрямую в 1 клик.</p>
-        `,
+        modalContent: '<p class="modal-text">Здесь собраны сведения о процессоре, памяти, видеокарте и дисках. Ниже можно открыть системные утилиты.</p>',
         options: `
             <div id="specs-dashboard-container">
                 <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка компонентов системы...</div>
@@ -798,72 +771,10 @@ const toolsData = {
     },
 
     claude_code: {
-        name: "Claude Code & AI Sentinel",
+        name: "Claude Code",
         pill: "Антибан, IP-аудит, Изоляция",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-lead">Архитектура защиты Claude Sentinel (WFP Zero-Leak & IFEO Guard)</div>
-
-            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
-
-                <!-- БАРЬЕР 1: WFP ZERO-LEAK FIREWALL -->
-                <div class="modal-block" style="border-left: 3px solid #10b981;">
-                    <div class="modal-block-title" style="color: #10b981; display: flex; align-items: center; justify-content: space-between;">
-                        <span>1. Персистентный барьер Брандмауэра Windows (WFP Zero-Leak)</span>
-                        <span class="mini-tag mini-tag-emerald" style="font-size: 8px;">Ядро Windows</span>
-                    </div>
-                    <p class="modal-text">
-                        <strong>Как работает:</strong> В службу Windows Advanced Firewall на уровне сетевого драйвера ядра внедряются постоянные исходящие правила фильтрации (<code>ToolHub_Claude_ZeroLeak</code> и <code>ToolHub_Claude_Cowork_ZeroLeak</code>), блокирующие прямой сетевой трафик исполняемых файлов Claude и фонового сервиса <code>cowork-svc.exe</code>.
-                    </p>
-                    <p class="modal-text" style="margin-top: 4px;">
-                        <strong>Защита при закрытом ToolHub:</strong> Даже если ToolHub полностью закрыт, перезагружен, выключен из автозапуска или находится в процессе обновления — <strong>правило сохраняется в ядре ОС</strong>. Ни единый сетевой пакет Claude физически не выйдет в интернет напрямую без безопасного VPN. Сеть будет наглухо перекрыта драйвером Windows.
-                    </p>
-                    <p class="modal-text" style="margin-top: 4px;">
-                        <strong>Шлюз безопасного пропуска:</strong> Шлюз кратковременно открывается только при нажатии <em>«Безопасный запуск Claude»</em> внутри ToolHub после успешной верификации VPN и отсутствия утечек. При любом обрыве соединения или смене сетевого интерфейса встроенный вотчдог ядра мгновенно восстанавливает блокировку за долю миллисекунды.
-                    </p>
-                </div>
-
-                <!-- БАРЬЕР 2: АППАРАТНЫЙ ПЕРЕХВАТ IFEO -->
-                <div class="modal-block" style="border-left: 3px solid #38bdf8;">
-                    <div class="modal-block-title" style="color: #38bdf8; display: flex; align-items: center; justify-content: space-between;">
-                        <span>2. Аппаратный перехват запуска (IFEO — Image File Execution Options)</span>
-                        <span class="mini-tag mini-tag-cyan" style="font-size: 8px;">Реестр HKLM</span>
-                    </div>
-                    <p class="modal-text">
-                        <strong>Как работает:</strong> В системный реестр Windows (ветка <code>HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options</code>) внедряется системный отладчик-перехватчик для <code>claude.exe</code>, <code>claude-desktop.exe</code> и <code>cowork-svc.exe</code>.
-                    </p>
-                    <p class="modal-text" style="margin-top: 4px;">
-                        <strong>Защита от случайного запуска:</strong> Если вы, стороннее расширение (в Cursor, VS Code) или консольный скрипт случайно попытаются вызвать команду <code>claude</code> в PowerShell/CMD или дважды кликнуть по ярлыку Claude на рабочем столе без VPN — <strong>ядро Windows перехватит запуск ДО того, как процесс успеет создаться в памяти</strong>, и перенаправит вызов в защитный модуль ToolHub.
-                    </p>
-                    <p class="modal-text" style="margin-top: 4px;">
-                        <strong>Всплывающее предупреждение:</strong> Вместо скрытой отправки телеметрии на серверы Anthropic вы увидите системное уведомление <em>«ToolHub IFEO Safe Guard: Прямой запуск заблокирован»</em>. Claude не запустится, а ваш аккаунт и подписка останутся в полной безопасности.
-                    </p>
-                </div>
-
-                <!-- БЛОК 3: ПОШАГОВЫЙ РЕГЛАМЕНТ РАБОТЫ -->
-                <div class="modal-block">
-                    <div class="modal-block-title">3. Пошаговый регламент безопасной работы</div>
-                    <ol class="modal-text" style="padding-left: 18px; margin: 4px 0 0 0; display: flex; flex-direction: column; gap: 4px;">
-                        <li><strong>Включите VPN</strong>: Убедитесь, что активен режим Global TUN/TAP (без раздельного туннелирования DNS или WebRTC).</li>
-                        <li><strong>Проверьте Антибан-индекс</strong>: В панели Sentinel нажмите <em>«Аудит сети»</em>. Индекс безопасности должен быть <strong>80+ баллов</strong>, а страна выхода — разрешённая юрисдикция (US, DE, NL и др.).</li>
-                        <li><strong>Запуск через ToolHub</strong>: Используйте кнопки <em>«Claude Desktop»</em> или <em>«Claude CLI»</em> в баннере Sentinel. ToolHub автоматически снимет временный барьер только для авторизованной сессии.</li>
-                        <li><strong>Синхронизация профилей</strong>: При работе с несколькими аккаунтами используйте вкладку <em>«Генератор профилей»</em> для разделения <code>CLAUDE_CONFIG_DIR</code> и изоляции отпечатков.</li>
-                    </ol>
-                </div>
-
-                <!-- БЛОК 4: ИССЛЕДОВАТЕЛЬСКИЙ ФУНДАМЕНТ -->
-                <div class="modal-block">
-                    <div class="modal-block-title">4. Сетевой аудит и телеметрия Anthropic</div>
-                    <ul class="modal-text" style="padding-left: 18px; margin: 4px 0 0 0; display: flex; flex-direction: column; gap: 4px;">
-                        <li><strong>Сетевой риск-аудит</strong>: Проверка Egress IP, Cloudflare edge, детекция Split-Tunneling и запрещённых юрисдикций (RU, BY, CN и др.).</li>
-                        <li><strong>Цифровой отпечаток</strong>: Сброс аппаратного <code>machineID</code> (SHA-256) и <code>userID</code> в <code>~/.claude.json</code> с очисткой очередей телеметрии.</li>
-                        <li><strong>Изоляция профилей</strong>: Запуск разных аккаунтов в независимых окружениях (<code>CLAUDE_CONFIG_DIR</code>) с блокировкой скрытых маяков и авто-привязкой TZ под проверенный IP.</li>
-                        <li><strong>Маршрутизация трафика</strong>: Готовые конфигурации для Clash Meta и Sing-box с обязательным проксированием <code>statsig.com</code> и <code>auth0.com</code>.</li>
-                    </ul>
-                </div>
-
-            </div>
-        `,
+        modalContent: '<p class="modal-text">Настройки Claude Code. Перед изменением системных параметров сохраните работу и сделайте резервную копию конфигурации.</p>',
         options: `
             <div id="claude-dashboard-container">
                 <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка модуля Claude Sentinel...</div>
@@ -875,16 +786,7 @@ const toolsData = {
         name: "ChatGPT",
         pill: "Статус: В разработке",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Архитектура модуля ChatGPT:</div>
-            <p class="modal-text">Модуль спроектирован по принципу Claude Code: управление идентификатором устройства (installation_id / Device ID), очистка кэша сессий и подготовка среды к подключению ваших персональных сценариев автоматизации.</p>
-            <div class="modal-section-title">Что делает сброс:</div>
-            <p class="modal-text">
-                1. Генерирует новый криптографический UUID для <code>installation_id</code>.<br>
-                2. Очищает временные файлы и сессионный кэш.<br>
-                3. Готовит изолированное окружение для новых сессий.
-            </p>
-        `,
+        modalContent: '<p class="modal-text">Раздел в разработке. Очистка данных может потребовать повторного входа.</p>',
         options: `
             <div id="chatgpt-dashboard-container">
                 <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка параметров ChatGPT...</div>
@@ -892,16 +794,17 @@ const toolsData = {
         `
     },
 
+    color_inspector: {
+        name: "Пипетка",
+        modalContent: '<p class="modal-text">Выберите цвет на экране или введите HEX. Нажмите на значение, чтобы скопировать его. Для обычного текста WCAG AA требует контраста не ниже 4,5:1.</p>',
+        options: '<div id="color-inspector-container"></div>'
+    },
+
     port_manager: {
-        name: "Монитор портов и процессов",
+        name: "Порты и процессы",
         pill: isMacOS() ? "macOS • Сокеты и PID" : "Windows • Сокеты и PID",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Что делает инструмент:</div>
-            <p class="modal-text">Сканирует сетевые сокеты ${isMacOS() ? 'macOS (Darwin)' : 'Windows'} и выводит список всех прослушиваемых TCP портов в реальном времени. Показывает, какая программа держит порт (Vite, Next.js, Node.js, Python, PostgreSQL, Docker и др.), её PID и потребление памяти.</p>
-            <div class="modal-section-title">Какую проблему решает:</div>
-            <p class="modal-text">Ошибки вида <code>EADDRINUSE: address already in use :::3000</code>. Вместо ручного поиска PID через ${isMacOS() ? 'lsof в терминале и ввода kill -9' : 'netstat в терминале и ввода taskkill'} вы можете освободить порт в 1 клик прямо из таблицы.</p>
-        `,
+        modalContent: '<p class="modal-text">Введите порт, адрес, имя процесса или PID. Завершение процесса закроет программу. Несохранённые данные могут быть потеряны.</p>',
         options: `
             <div id="port-manager-container">
                 <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка сетевых сокетов...</div>
@@ -910,34 +813,22 @@ const toolsData = {
     },
 
     keep_awake: {
-        name: "Режим Антисон",
+        name: "Таймер сна",
         pill: isMacOS() ? "macOS • Энергосбережение" : "Windows • Электропитание",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Что делает режим Антисон:</div>
-            <p class="modal-text">Предотвращает автоматическое отключение дисплея и переход системы в спящий режим во время длительных задач: рендеринга видео, скачивания тяжелых файлов, компиляции или генерации нейросетями ${isMacOS() ? '(по принципу утилит Caffeine / Amphetamine в macOS)' : '(по принципу утилиты Awake из Microsoft PowerToys в Windows)'}.</p>
-            <div class="modal-section-title">Безопасность и архитектура:</div>
-            <p class="modal-text">Использует системные вызовы ядра энергосбережения ${isMacOS() ? 'macOS (caffeinate / IOKit API)' : 'Windows (Win32 SetThreadExecutionState)'}. Не нагружает процессор, не требует прав суперпользователя и автоматически возвращает систему в стандартный режим сна по истечении выбранного таймера.</p>
-        `,
+        modalContent: '<p class="modal-text">Выберите, как долго компьютер и экран должны оставаться включёнными. Чтобы вернуться к системным настройкам раньше, нажмите «Выключить».</p>',
         options: `
             <div id="keep-awake-container">
-                <div style="text-align: center; color: var(--text-dim); padding: 40px;">Инициализация таймера бодрствования...</div>
+                <div style="text-align: center; color: var(--text-dim); padding: 40px;">Проверка настроек сна…</div>
             </div>
         `
     },
 
     app_uninstaller: {
-        name: "Деинсталлятор & Хвосты",
+        name: "Удаление программ",
         pill: isMacOS() ? "macOS • Очистка приложений" : "Windows • Bulk Uninstaller & Clean",
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Что делает инструмент:</div>
-            <p class="modal-text">Пакетный деинсталлятор и сканер остаточного мусора в стиле Bulk Crap Uninstaller. Молниеносно сканирует реестр Windows (HKLM/HKCU), приложения магазина Windows (AppX/UWP Bloatware) и выявляет забытые остатки в AppData/ProgramData.</p>
-            <div class="modal-section-title">Тихое пакетное удаление:</div>
-            <p class="modal-text">Автоматически определяет тип инсталлятора (Inno Setup, MSI, NSIS, Squirrel, Win32) и формирует аргументы фонового тихого удаления, избавляя от необходимости вручную нажимать «Далее-Далее-Готово».</p>
-            <div class="modal-section-title">Очистка хвостов:</div>
-            <p class="modal-text">После удаления (или по запросу) анализирует дисковые пути в %AppData%, %LocalAppData%, %ProgramData% и реестре, предотвращая захламление системы гигабайтами скрытого кэша.</p>
-        `,
+        modalContent: '<p class="modal-text">Отметьте программы для удаления. Флажок в заголовке выбирает видимые строки. При смене фильтра выбор сохраняется. Перед очисткой проверьте пути к файлам и ключам реестра.</p>',
         options: `
             <div id="uninstaller-container">
                 <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка списка установленных программ...</div>
@@ -947,15 +838,12 @@ const toolsData = {
 
     app_settings: {
         name: "Настройки приложения",
-        pill: `ToolHub Studio • ${isMacOS() ? 'macOS' : 'Windows'}`,
+        pill: `ToolHub • ${isMacOS() ? 'macOS' : 'Windows'}`,
         isExecutable: false,
-        modalContent: `
-            <div class="modal-section-title">Конфигурация ToolHub Studio:</div>
-            <p class="modal-text">Управление системным автозапуском при старте ${isMacOS() ? 'macOS (LaunchAgents)' : 'Windows (Реестр Run)'}, переключение студийных цветовых тем, аппаратное ускорение видеомонтажа и очистка дискового кэша.</p>
-        `,
+        modalContent: '<p class="modal-text">Тема сохраняется сразу. Здесь также можно настроить запуск ToolHub, очистить временные файлы и проверить обновления.</p>',
         options: `
             <div id="settings-dashboard-container">
-                <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка настроек студии...</div>
+                <div style="text-align: center; color: var(--text-dim); padding: 40px;">Загрузка настроек…</div>
             </div>
         `
     }
@@ -975,6 +863,7 @@ function toggleOption(key) {
     };
     const el = document.getElementById(cardMap[key]);
     if (el) {
+        el.setAttribute("aria-pressed", toolState[key]);
         if (toolState[key]) {
             el.classList.add('active');
         } else {
@@ -985,16 +874,22 @@ function toggleOption(key) {
 
 // Фильтрация инструментов в сайдбаре
 function filterSidebarTools(query) {
-    const q = query.trim().toLowerCase();
-    const links = document.querySelectorAll('#tools-nav-list .tool-link');
-    links.forEach(l => {
-        const text = l.getAttribute('data-title') || l.innerText.toLowerCase();
-        if (!q || text.includes(q)) {
-            l.style.display = 'flex';
-        } else {
-            l.style.display = 'none';
+    const words = query.toLowerCase().trim().split(/\s+/);
+    let category, found = false;
+    for (const item of document.querySelectorAll('#tools-nav-list > *')) {
+        if (item.matches('.nav-category')) {
+            category = item;
+            category.hidden = true;
+        } else if (item.matches('.tool-link')) {
+            const text = (item.dataset.title + ' ' + item.textContent).toLowerCase();
+            item.hidden = !words.every(word => text.includes(word));
+            if (!item.hidden) {
+                category.hidden = false;
+                found = true;
+            }
         }
-    });
+    }
+    document.getElementById('no-tools').hidden = found;
 }
 
 // Модальное окно справки
@@ -1013,7 +908,7 @@ function closeModal() {
 
 // Модальное окно характеристик ПК (быстрый вызов)
 function openSystemModal() {
-    document.getElementById('modal-title').innerText = "Характеристики ПК";
+    document.getElementById('modal-title').innerText = "О компьютере";
     document.getElementById('modal-content').innerHTML = `
         <div style="text-align: center; color: var(--text-dim); padding: 30px;">
             Опрос компонентов системы...
@@ -1074,7 +969,21 @@ function openSystemModal() {
 
 // Переключение активного инструмента
 function switchTool(toolKey) {
+    if (!Object.hasOwn(toolsData, toolKey)) return;
+    if (currentTool === 'master_humanizer') {
+        for (const id of ['opt-grain', 'opt-roomtone']) {
+            const field = document.getElementById(id);
+            if (field) mediaValues[id] = field.value;
+        }
+    }
+    clearInterval(awakeTimerId);
     currentTool = toolKey;
+    document.body.dataset.tool = toolKey;
+    document.getElementById('content-scroll-area').scrollTop = 0;
+    const search = document.getElementById('tool-search');
+    search.value = '';
+    filterSidebarTools('');
+    search.blur();
 
     // Сброс активных классов в сайдбаре
     document.querySelectorAll('#tools-nav-list .tool-link').forEach(l => l.classList.remove('active'));
@@ -1105,6 +1014,14 @@ function switchTool(toolKey) {
     const dynamicOpts = document.getElementById('dynamic-options');
     if (dynamicOpts) dynamicOpts.innerHTML = info.options;
 
+    if (toolKey === 'master_humanizer') {
+        for (const [id, value] of Object.entries(mediaValues)) document.getElementById(id).value = value;
+        for (const [key, active] of Object.entries(toolState)) {
+            const card = document.getElementById(key.replace('enable_', 'card-toggle-'));
+            card?.classList.toggle('active', active);
+            card?.setAttribute('aria-pressed', active);
+        }
+    }
     const isExecutable = !!info.isExecutable;
     const fileSelectionArea = document.getElementById('file-selection-area');
     if (fileSelectionArea) fileSelectionArea.style.display = isExecutable ? 'block' : 'none';
@@ -1112,6 +1029,7 @@ function switchTool(toolKey) {
     const runBtn = document.getElementById('run-btn');
     if (runBtn) runBtn.style.display = isExecutable ? 'flex' : 'none';
 
+    if (runBtn && !runBtn.disabled) runBtn.innerText = runLabel();
     const scrollArea = document.getElementById('content-scroll-area');
     if (scrollArea) {
         if (!isExecutable) {
@@ -1129,6 +1047,8 @@ function switchTool(toolKey) {
         renderChatGptDashboard();
     } else if (toolKey === 'app_settings') {
         renderSettingsDashboard();
+    } else if (toolKey === 'color_inspector') {
+        renderColorInspectorDashboard();
     } else if (toolKey === 'port_manager') {
         renderPortManagerDashboard();
     } else if (toolKey === 'keep_awake') {
@@ -1211,7 +1131,7 @@ function openWinTool(toolName) {
 }
 
 // --------------------------------------------------------------------------
-// 4. Отрисовка Дашбордов (Характеристики ПК и Claude Code)
+// 4. Отрисовка Дашбордов (О компьютере и Claude Code)
 // --------------------------------------------------------------------------
 
 // Отрисовка характеристик ПК внутри основного экрана
@@ -1245,8 +1165,8 @@ function renderSystemSpecsDashboard() {
             const mac = isMacOS();
             const hwidTag = mac ? 'IOPlatformUUID' : 'Реестр Windows';
             const hwidDesc = mac
-                ? 'Аппаратный UUID устройства Apple Silicon / Intel, считываемый софтом для фингерпринтинга.'
-                : 'Уникальный ключ оборудования Windows Cryptography (MachineGuid), считываемый софтом для фингерпринтинга.';
+                ? 'Идентификатор устройства в macOS.'
+                : 'Идентификатор установки Windows (MachineGuid).';
             const toolsLabel = mac
                 ? 'СИСТЕМНЫЕ УТИЛИТЫ MACOS (БЫСТРЫЙ ЗАПУСК)'
                 : 'СИСТЕМНЫЕ УТИЛИТЫ WINDOWS (БЫСТРЫЙ ЗАПУСК)';
@@ -1310,7 +1230,6 @@ function renderSystemSpecsDashboard() {
                         <div class="spec-card-header">
                             <span class="spec-card-label">ПРОЦЕССОР (CPU)</span>
                             <div style="display: flex; align-items: center; gap: 6px;">
-                                <span class="mini-tag mini-tag-cyan">Многопоточный</span>
                                 <button data-copy="${escapeAttr(s.cpu)}" onclick="copyText(this.getAttribute('data-copy'), this)" class="mini-copy-btn">Копировать</button>
                             </div>
                         </div>
@@ -1355,7 +1274,7 @@ function renderSystemSpecsDashboard() {
                     <!-- HWID КАРТОЧКА -->
                     <div class="spec-card" style="grid-column: 1 / -1;">
                         <div class="spec-card-header">
-                            <span class="spec-card-label">ЦИФРОВОЙ ИДЕНТИФИКАТОР ОБОРУДОВАНИЯ (HWID / ${hwidTag.toUpperCase()})</span>
+                            <span class="spec-card-label">Идентификатор устройства</span>
                             <span class="mini-tag mini-tag-purple">${hwidTag}</span>
                         </div>
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; background: rgba(0,0,0,0.4); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-dim);">
@@ -1372,7 +1291,6 @@ function renderSystemSpecsDashboard() {
                     <div class="spec-card" style="grid-column: 1 / -1;">
                         <div class="spec-card-header">
                             <span class="spec-card-label">${toolsLabel}</span>
-                            <span class="mini-tag mini-tag-cyan">Системные апплеты</span>
                         </div>
                         <div class="win-tools-grid">
                             ${toolsGridHtml}
@@ -2512,11 +2430,10 @@ function renderChatGptDashboard() {
                     <!-- СТАТУС В РАЗРАБОТКЕ -->
                     <div class="spec-card" style="grid-column: 1 / -1; border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.04);">
                         <div class="spec-card-header">
-                            <span class="spec-card-label" style="color: #fbbf24;">МОДУЛЬ В РАЗРАБОТКЕ</span>
-                            <span class="mini-tag mini-tag-amber">В РАЗРАБОТКЕ</span>
+                            <span class="spec-card-label" style="color: var(--accent-amber);">Раздел в разработке</span>
                         </div>
                         <div class="spec-card-sub" style="color: var(--text-high); margin-top: 4px; line-height: 1.5;">
-                            Раздел для работы с агентом <strong>ChatGPT</strong> по принципу Claude Code. Модуль находится в разработке и подготавливается к внедрению вашей персональной логики.
+                            Здесь показаны локальные данные Codex. После очистки может потребоваться повторный вход.
                         </div>
                     </div>
 
@@ -2753,7 +2670,8 @@ function updateLogsCount() {
     const badge = document.getElementById('logs-count-badge');
     if (consoleEl && badge) {
         const count = consoleEl.querySelectorAll('.log-line').length;
-        badge.innerText = `${count} ${count === 1 ? 'запись' : (count < 5 ? 'записи' : 'записей')}`;
+        const form = new Intl.PluralRules('ru').select(count);
+        badge.innerText = `${count} ${form === 'one' ? 'запись' : (form === 'few' ? 'записи' : 'записей')}`;
     }
 }
 
@@ -2799,6 +2717,9 @@ function logConsole(msg) {
 }
 
 function executeCurrentTool() {
+    for (const field of document.querySelectorAll('#dynamic-options input[type="number"]')) {
+        if (!field.reportValidity()) return;
+    }
     const inputPath = document.getElementById('input-path').value.trim();
     if (!inputPath) {
         showNotification("Укажите путь к файлу или перетащите его в поле!", "warning");
@@ -2834,7 +2755,7 @@ function executeCurrentTool() {
         .catch(err => {
             logConsole(`[ОШИБКА] Сбой запроса: ${err}`);
             btn.disabled = false;
-            btn.innerText = 'Запустить обработку';
+            btn.innerText = runLabel();
             if (procBanner) procBanner.classList.add('hidden');
         });
 }
@@ -2859,7 +2780,7 @@ function startLogPolling() {
                     const btn = document.getElementById('run-btn');
                     if (btn) {
                         btn.disabled = false;
-                        btn.innerText = 'Запустить обработку';
+                        btn.innerText = runLabel();
                     }
 
                     const procBanner = document.getElementById('processing-banner');
@@ -2887,13 +2808,63 @@ function openOutputFolder() {
         .catch(err => logConsole(`[ОШИБКА] Не удалось открыть папку результатов: ${err}`));
 }
 
-// Закрытие модалок и шторок по Escape
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        closeModal();
-        toggleLogsDrawer(false);
-    }
-});
+const mediaValues = {};
+function runLabel() {
+    return currentTool === 'inspector' ? 'Проверить файл' : 'Обработать файл';
+}
+
+function initNavigation() {
+    const search = document.getElementById('tool-search');
+    const focusable = 'button:not(:disabled), input:not(:disabled), [tabindex="0"], a[href]';
+    const panels = '#modal-overlay, #logs-drawer-backdrop, #uninst-leftovers-modal-overlay';
+    const openPanel = () => document.querySelector('#uninst-leftovers-modal-overlay, #modal-overlay:not(.hidden), #logs-drawer-backdrop:not(.hidden)');
+    let previousFocus;
+    const syncPanel = () => {
+        const panel = openPanel();
+        const origin = document.activeElement;
+        document.querySelectorAll('.workspace, .sidebar').forEach(el => el.inert = !!panel);
+        if (panel && !previousFocus) {
+            previousFocus = origin;
+            panel.querySelector(focusable)?.focus();
+        } else if (!panel && previousFocus) {
+            previousFocus.focus();
+            previousFocus = null;
+        }
+    };
+    const observer = new MutationObserver(syncPanel);
+    document.querySelectorAll(panels).forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
+    observer.observe(document.body, { childList: true });
+    document.addEventListener('keydown', e => {
+        const panel = openPanel();
+        if (e.key === 'Escape') {
+            if (panel) {
+                closeLeftoversModal();
+                closeModal();
+                toggleLogsDrawer(false);
+            } else if (search.value || e.target === search) {
+                search.value = '';
+                filterSidebarTools('');
+                search.blur();
+            }
+            return;
+        }
+        if (panel) return;
+        if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') {
+            e.preventDefault();
+            search.focus();
+            search.select();
+        } else if (e.key === 'F1') {
+            e.preventDefault();
+            openModal();
+        } else if (e.target === search && e.key === 'Enter') {
+            document.querySelector('.tool-link:not([hidden])')?.click();
+            document.querySelector('.tool-link.active')?.focus();
+        } else if (['Enter', ' '].includes(e.key) && e.target.matches('[role="button"], [role="switch"]')) {
+            e.preventDefault();
+            if (!e.repeat) e.target.click();
+        }
+    });
+}
 
 // --------------------------------------------------------------------------
 // 7. Initial Initialization (Immediate & Resilient)
@@ -2906,11 +2877,8 @@ function initApp() {
     // Начальная инициализация текстов под целевую платформу (Windows / macOS)
     updatePlatformTexts();
 
-    // Начальная отрисовка опций первого инструмента
-    const dynamicOpts = document.getElementById('dynamic-options');
-    if (dynamicOpts && toolsData.master_humanizer) {
-        dynamicOpts.innerHTML = toolsData.master_humanizer.options;
-    }
+    initNavigation();
+    switchTool(currentTool);
 
     // Загрузка кратких характеристик в нижний бейдж сайдбара
     appIpc.getSystemInfo()
@@ -2927,7 +2895,7 @@ function initApp() {
         .catch(err => {
             console.warn('[Init] System specs load error:', err);
             const summaryEl = document.getElementById('sys-short-summary');
-            if (summaryEl) summaryEl.innerText = "Система готова";
+            if (summaryEl) summaryEl.innerText = "Нет данных";
         });
 
     // Проверка статуса KillSwitch
@@ -2988,15 +2956,15 @@ async function renderSettingsDashboard() {
     const gpuAccel = localStorage.getItem('toolhub_gpu_accel') !== 'false';
 
     const themesList = [
-        { id: 'obsidian', name: 'Obsidian Dark', colors: ['#09090b', '#18191f', '#06b6d4'] },
-        { id: 'cyberpunk', name: 'Cyber Matrix', colors: ['#050811', '#151e36', '#22d3ee'] },
-        { id: 'emerald', name: 'Emerald Code', colors: ['#050d08', '#142b1e', '#10b981'] },
-        { id: 'amethyst', name: 'Royal Amethyst', colors: ['#090511', '#201536', '#c084fc'] },
-        { id: 'light', name: 'Studio Light', colors: ['#f8fafc', '#e2e8f0', '#0284c7'] }
+        { id: 'obsidian', name: 'Графит', colors: ['#101317', '#242b32', '#61dfbd'] },
+        { id: 'cyberpunk', name: 'Океан', colors: ['#050811', '#151e36', '#22d3ee'] },
+        { id: 'emerald', name: 'Хвоя', colors: ['#050d08', '#142b1e', '#10b981'] },
+        { id: 'amethyst', name: 'Янтарь', colors: ['#181410', '#372f26', '#ffba68'] },
+        { id: 'light', name: 'Светлая', colors: ['#f8fafc', '#e2e8f0', '#0284c7'] }
     ];
 
     const themeCardsHtml = themesList.map(t => `
-        <div class="theme-card-option ${t.id === currentTheme ? 'active' : ''}" data-theme-id="${t.id}" onclick="applyTheme('${t.id}')">
+        <div role="button" tabindex="0" class="theme-card-option ${t.id === currentTheme ? 'active' : ''}" data-theme-id="${t.id}" onclick="applyTheme('${t.id}')">
             <div class="theme-preview-bars">
                 <div class="theme-color-slice" style="background: ${t.colors[0]};"></div>
                 <div class="theme-color-slice" style="background: ${t.colors[1]};"></div>
@@ -3014,9 +2982,7 @@ async function renderSettingsDashboard() {
     const ks = killSwitchStatus;
     const isPriority = ks && ks.priority_autostart_active;
     const isAdmin = ks && ks.is_admin;
-    const autostartNote = autostart
-        ? (mac ? '[АКТИВНО] Записано в ~/Library/LaunchAgents/com.toolhub.studio.plist' : (isPriority ? '[АКТИВНО] Приоритетный запуск в Планировщике (стартует раньше Claude Desktop)' : '[АКТИВНО] Записано в HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'))
-        : '[ОТКЛЮЧЕНО] Приложение не запускается автоматически';
+    const autostartNote = autostart ? 'Автозапуск включён' : 'Автозапуск выключен';
     const gpuDesc = mac
         ? 'Apple VideoToolbox / Metal аппаратный рендеринг видео'
         : 'NVIDIA NVENC / AMD AMF аппаратный рендеринг видео';
@@ -3026,26 +2992,25 @@ async function renderSettingsDashboard() {
             <!-- ТЕМЫ ОФОРМЛЕНИЯ -->
             <div class="spec-card" style="grid-column: 1 / -1;">
                 <div class="spec-card-header">
-                    <span class="spec-card-label">ЦВЕТОВАЯ ПАЛИТРА И ТЕМА СТУДИИ</span>
-                    <span class="mini-tag mini-tag-cyan">5 пресетов</span>
+                    <span class="spec-card-label">Оформление</span>
+                    <span class="mini-tag mini-tag-cyan">5 тем</span>
                 </div>
                 <div class="spec-card-sub" style="margin-top: 4px;">
-                    Выберите визуальный стиль оформления интерфейса. Изменения сохраняются и применяются мгновенно.
-                </div>
+                    Тема применяется сразу.</div>
                 <div class="theme-selector-grid">
                     ${themeCardsHtml}
                 </div>
             </div>
 
             <!-- СИСТЕМНЫЙ АВТОЗАПУСК -->
-            <div class="spec-card" style="grid-column: 1 / -1; cursor: pointer;" onclick="toggleAutostartSetting()">
+            <div class="spec-card" role="switch" aria-checked="${!!autostart}" tabindex="0" style="grid-column: 1 / -1; cursor: pointer;" onclick="toggleAutostartSetting()">
                 <div class="settings-item-row" style="background: transparent; border: none; padding: 0; margin: 0; cursor: pointer;">
                     <div class="settings-item-text">
                         <div class="settings-item-title" style="display: flex; align-items: center; gap: 8px;">
-                            <span>Автозагрузка при старте ${osTitle}</span>
+                            <span>Запуск при входе в ${osTitle}</span>
                             ${isPriority ? '<span class="mini-tag mini-tag-emerald" style="font-size: 9.5px;">ПРИОРИТЕТ В ПЛАНИРОВЩИКЕ</span>' : ''}
                         </div>
-                        <div class="settings-item-desc">Автоматический запуск ToolHub в трее при входе в Windows для непрерывного перехвата утечек Claude.</div>
+                        <div class="settings-item-desc">Запускать ToolHub в трее при входе в систему</div>
                     </div>
                     <div class="toggle-slider ${autostart ? 'active' : ''}" id="toggle-autostart-slider">
                         <div class="toggle-thumb"></div>
@@ -3059,7 +3024,7 @@ async function renderSettingsDashboard() {
             </div>
 
             <!-- РЕЖИМ ПОВЕРХ ВСЕХ ОКОН (ALWAYS ON TOP) -->
-            <div class="spec-card" style="cursor: pointer;" onclick="toggleAlwaysOnTopSetting()">
+            <div class="spec-card" role="switch" aria-checked="${!!alwaysOnTop}" tabindex="0" style="cursor: pointer;" onclick="toggleAlwaysOnTopSetting()">
                 <div class="settings-item-row" style="background: transparent; border: none; padding: 0; margin: 0; cursor: pointer;">
                     <div class="settings-item-text">
                         <div class="settings-item-title">Поверх всех окон</div>
@@ -3072,10 +3037,10 @@ async function renderSettingsDashboard() {
             </div>
 
             <!-- АППАРАТНОЕ УСКОРЕНИЕ GPU -->
-            <div class="spec-card" style="cursor: pointer;" onclick="toggleGpuSetting()">
+            <div class="spec-card" role="switch" aria-checked="${!!gpuAccel}" tabindex="0" style="cursor: pointer;" onclick="toggleGpuSetting()">
                 <div class="settings-item-row" style="background: transparent; border: none; padding: 0; margin: 0; cursor: pointer;">
                     <div class="settings-item-text">
-                        <div class="settings-item-title">Аппаратное GPU-ускорение</div>
+                        <div class="settings-item-title">Ускорение видео</div>
                         <div class="settings-item-desc">${gpuDesc}</div>
                     </div>
                     <div class="toggle-slider ${gpuAccel ? 'active' : ''}" id="toggle-gpu-slider">
@@ -3087,7 +3052,7 @@ async function renderSettingsDashboard() {
             <!-- ОЧИСТКА ВРЕМЕННОГО КЭША -->
             <div class="spec-card">
                 <div class="spec-card-header">
-                    <span class="spec-card-label">ДИСКОВЫЙ КЭШ И ОЧИСТКА</span>
+                    <span class="spec-card-label">Временные файлы</span>
                     <span class="mini-tag mini-tag-amber" id="cache-size-badge">${cacheSize}</span>
                 </div>
                 <div class="spec-card-sub" style="margin-top: 4px;">Временные видеосегменты и аудиозаписи в папке <code>cache/</code>.</div>
@@ -3102,8 +3067,8 @@ async function renderSettingsDashboard() {
             <!-- ЛОКАЛЬНЫЙ API И СВЕДЕНИЯ -->
             <div class="spec-card">
                 <div class="spec-card-header">
-                    <span class="spec-card-label">ЛОКАЛЬНЫЙ API СЕРВЕР</span>
-                    <span class="mini-tag mini-tag-emerald">ПОРТ 7860</span>
+                    <span class="spec-card-label">Локальный API</span>
+                    <span class="mini-tag mini-tag-emerald">Порт 7860</span>
                 </div>
                 <div class="spec-card-sub" style="margin-top: 4px;">
                     REST API & JSON-RPC эндпоинты для вызова AI-агентами в Cursor, Claude Desktop и Antigravity.
@@ -3116,12 +3081,11 @@ async function renderSettingsDashboard() {
             <!-- АВТООБНОВЛЕНИЕ GITHUB RELEASES -->
             <div class="spec-card" style="grid-column: 1 / -1; border-color: rgba(6, 182, 212, 0.3); background: rgba(6, 182, 212, 0.03);">
                 <div class="spec-card-header">
-                    <span class="spec-card-label" style="color: var(--accent-cyan);">ОБНОВЛЕНИЯ СИСТЕМЫ (GITHUB RELEASES)</span>
-                    <span class="mini-tag mini-tag-cyan">v0.2.3 • 100% FREE CDN</span>
+                    <span class="spec-card-label" style="color: var(--accent-cyan);">Обновления ToolHub</span>
+                    <span class="mini-tag mini-tag-cyan">v${toolHubVersion}</span>
                 </div>
                 <div class="spec-card-sub" style="margin-top: 4px;">
-                    ToolHub автоматически проверяет релизы на GitHub (wenaro1337/ToolHub) и безопасно устанавливает подписанные обновления без сторонних серверов.
-                </div>
+                    Источник обновлений: GitHub, wenaro1337/ToolHub.</div>
                 <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                     <button type="button" class="btn btn-secondary" onclick="checkUpdateClick()" id="check-update-btn" style="font-size: 11.5px; padding: 7px 16px;">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px;"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
@@ -3144,8 +3108,8 @@ async function renderSettingsDashboard() {
                             </svg>
                         </div>
                         <div>
-                            <div style="font-size: 12px; font-weight: 700; color: var(--text-high);">ToolHub Studio</div>
-                            <div style="font-size: 10.5px; color: var(--text-dim); font-family: var(--font-mono);">Версия 0.2.1 (Release) • Rust Tauri 2.0 • Native WebView2</div>
+                            <div style="font-size: 12px; font-weight: 700; color: var(--text-high);">ToolHub</div>
+                            <div style="font-size: 10.5px; color: var(--text-dim); font-family: var(--font-mono);">Версия ${toolHubVersion}</div>
                         </div>
                     </div>
                     <div style="font-size: 11px; color: var(--text-dim);">
@@ -3171,7 +3135,7 @@ async function toggleAutostartSetting() {
 
     if (note) {
         note.style.color = 'var(--text-medium)';
-        note.innerText = newState ? 'Активация автозапуска Windows...' : 'Отключение автозапуска...';
+        note.innerText = 'Сохранение…';
     }
 
     try {
@@ -3189,15 +3153,9 @@ async function toggleAutostartSetting() {
 
         if (note) {
             note.style.color = res ? 'var(--accent-emerald)' : 'var(--text-dim)';
-            if (!res) {
-                note.innerText = '[ОТКЛЮЧЕНО] Приложение не запускается автоматически';
-            } else if (isPriority) {
-                note.innerText = '[АКТИВНО] Зарегистрировано в Планировщике Windows (запуск в трее с наивысшими правами)';
-            } else {
-                note.innerText = '[АКТИВНО] Записано в автозагрузку Windows (запуск в трее)';
-            }
+            note.innerText = res ? 'Автозапуск включён' : 'Автозапуск выключен';
         }
-        showNotification(res ? 'Автозапуск Windows включен' : 'Автозапуск Windows отключен', 'success', 3000);
+        slider.closest('[role="switch"]').setAttribute('aria-checked', String(!!res));
         logConsole(`[НАСТРОЙКИ] Автозапуск: ${res ? (isPriority ? 'Приоритетный (Task Scheduler)' : 'Включен (Run)') : 'Отключен'}`);
     } catch (e) {
         if (currentActive) slider.classList.add('active');
@@ -3221,10 +3179,13 @@ async function toggleAlwaysOnTopSetting() {
     else slider.classList.remove('active');
 
     try {
-        localStorage.setItem('toolhub_always_on_top', String(newState));
         await appIpc.setAlwaysOnTop(newState);
+        slider.closest('[role="switch"]').setAttribute('aria-checked', String(newState));
+        localStorage.setItem('toolhub_always_on_top', String(newState));
         logConsole(`[НАСТРОЙКИ] Поверх всех окон: ${newState ? 'Включено' : 'Выключено'}`);
     } catch (e) {
+        slider.classList.toggle('active', currentActive);
+        showNotification('Не удалось закрепить окно.', 'error');
         logConsole(`[ОШИБКА] Поверх всех окон: ${e}`);
     }
 }
@@ -3240,6 +3201,7 @@ function toggleGpuSetting() {
     else slider.classList.remove('active');
 
     localStorage.setItem('toolhub_gpu_accel', String(newState));
+    slider.closest('[role="switch"]').setAttribute('aria-checked', String(newState));
     logConsole(`[НАСТРОЙКИ] Аппаратное ускорение GPU: ${newState ? 'Включено' : 'Выключено'}`);
 }
 
@@ -3293,7 +3255,7 @@ async function checkUpdateClick() {
             }
             showNotification(`Найдено обновление ToolHub ${res.version}!`, 'success', 6000);
         } else {
-            msg.innerHTML = '<span style="color: var(--text-dim);">У вас установлена последняя актуальная версия (v0.2.0).</span>';
+            msg.textContent = `Установлена последняя версия (${toolHubVersion}).`;
             showNotification('Установлена последняя версия ToolHub.', 'info', 3000);
         }
     } catch (err) {
@@ -3338,7 +3300,7 @@ async function renderPortManagerDashboard() {
             <div class="port-toolbar">
                 <div class="port-filter-tabs">
                     <button type="button" class="port-filter-btn ${currentPortTab === 'all' ? 'active' : ''}" onclick="filterPortsByTab('all')">Все порты</button>
-                    <button type="button" class="port-filter-btn ${currentPortTab === 'dev' ? 'active' : ''}" onclick="filterPortsByTab('dev')">Дев-порты (Vite/Node/Python)</button>
+                    <button type="button" class="port-filter-btn ${currentPortTab === 'dev' ? 'active' : ''}" onclick="filterPortsByTab('dev')">Разработка</button>
                     <button type="button" class="port-filter-btn ${currentPortTab === 'db' ? 'active' : ''}" onclick="filterPortsByTab('db')">Базы данных</button>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -3368,7 +3330,7 @@ async function renderPortManagerDashboard() {
                         </tr>
                     </thead>
                     <tbody id="port-table-body">
-                        <tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 24px;">Сканирование сетевых сокетов...</td></tr>
+                        <tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 24px;">Загрузка портов…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -3434,7 +3396,7 @@ function renderPortTable() {
                 </td>
                 <td style="text-align: right;">
                     <button type="button" class="port-kill-btn" onclick="killPortProcessAction(${p.pid}, ${p.port}, '${escapeAttr(p.process_name)}')">
-                        Освободить
+                        Завершить
                     </button>
                 </td>
             </tr>
@@ -3614,28 +3576,28 @@ function renderColorInspectorDashboard() {
                 <div class="color-actions-col">
                     <button type="button" class="color-pick-big-btn" onclick="pickScreenColorAction()">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 18px; height: 18px; stroke: var(--accent-emerald);"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
-                        Захватить пипеткой с экрана (EyeDropper)
+                        Выбрать цвет на экране
                     </button>
 
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="color" id="native-color-picker" value="${currentInspectorColor}" oninput="onColorInputDirect(this.value)" style="width: 38px; height: 32px; border-radius: 6px; border: 1px solid var(--border-dim); background: transparent; cursor: pointer;">
-                        <input type="text" id="manual-hex-input" value="${currentInspectorColor.toUpperCase()}" onchange="onColorInputDirect(this.value)" class="input-text" style="font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-transform: uppercase;">
+                        <input type="color" id="native-color-picker" aria-label="Выбрать цвет" value="${currentInspectorColor}" onchange="onColorInputDirect(this.value)" style="width: 38px; height: 32px; border-radius: 6px; border: 1px solid var(--border-dim); background: transparent; cursor: pointer;">
+                        <input type="text" id="manual-hex-input" aria-label="Цвет HEX" value="${currentInspectorColor.toUpperCase()}" onchange="onColorInputDirect(this.value)" class="input-text" style="font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-transform: uppercase;">
                     </div>
 
                     <div class="color-values-grid">
-                        <div class="color-value-card" onclick="copyColorValue('${currentInspectorColor.toUpperCase()}', 'HEX')">
+                        <div role="button" tabindex="0" class="color-value-card" onclick="copyColorValue('${currentInspectorColor.toUpperCase()}', 'HEX')">
                             <span class="color-value-label">HEX</span>
                             <span class="color-value-str">${currentInspectorColor.toUpperCase()}</span>
                         </div>
-                        <div class="color-value-card" onclick="copyColorValue('rgb(${rgb.r}, ${rgb.g}, ${rgb.b})', 'RGB')">
+                        <div role="button" tabindex="0" class="color-value-card" onclick="copyColorValue('rgb(${rgb.r}, ${rgb.g}, ${rgb.b})', 'RGB')">
                             <span class="color-value-label">RGB</span>
                             <span class="color-value-str">rgb(${rgb.r}, ${rgb.g}, ${rgb.b})</span>
                         </div>
-                        <div class="color-value-card" onclick="copyColorValue('hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)', 'HSL')">
+                        <div role="button" tabindex="0" class="color-value-card" onclick="copyColorValue('hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)', 'HSL')">
                             <span class="color-value-label">HSL</span>
                             <span class="color-value-str">${hsl.h}°, ${hsl.s}%, ${hsl.l}%</span>
                         </div>
-                        <div class="color-value-card" onclick="copyColorValue('${tw.class}', 'Tailwind')">
+                        <div role="button" tabindex="0" class="color-value-card" onclick="copyColorValue('${tw.class}', 'Tailwind')">
                             <span class="color-value-label">Tailwind CSS</span>
                             <span class="color-value-str" style="color: var(--accent-emerald);">${tw.class}</span>
                         </div>
@@ -3645,7 +3607,7 @@ function renderColorInspectorDashboard() {
 
             <!-- WCAG 2.1 КОНТРАСТНОСТЬ -->
             <div class="card" style="padding: 16px;">
-                <div class="card-title" style="margin-bottom: 12px;">Анализатор контрастности текста (WCAG 2.1)</div>
+                <div class="card-title" style="margin-bottom: 12px;">Контраст текста · WCAG 2.1</div>
                 <div class="color-contrast-section">
                     <div class="contrast-card on-white">
                         <div>
@@ -3676,6 +3638,11 @@ function renderColorInspectorDashboard() {
 
 async function pickScreenColorAction() {
     try {
+        if (!window.EyeDropper) {
+            showNotification('Наведите курсор на нужный цвет. Замер через 3 секунды.', 'info', 2800);
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            if (currentTool !== 'color_inspector') return;
+        }
         const res = await appIpc.pickScreenColor();
         if (res && res.hex) {
             currentInspectorColor = res.hex;
@@ -3683,22 +3650,29 @@ async function pickScreenColorAction() {
             logConsole(`[ЦВЕТ] Захвачен пиксель с экрана: ${res.hex}`);
         }
     } catch (err) {
+        if (err.name === 'AbortError') return;
+        showNotification('Не удалось получить цвет экрана.', 'error');
         logConsole(`[ЦВЕТ] Ошибка пипетки: ${err.message || err}`);
     }
 }
 
 function onColorInputDirect(val) {
-    if (!val) return;
-    if (!val.startsWith('#')) val = '#' + val;
-    if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
-        currentInspectorColor = val.toUpperCase();
-        renderColorInspectorDashboard();
+    val = '#' + val.trim().replace(/^#/, '');
+    if (!/^#[0-9a-f]{6}$/i.test(val)) {
+        showNotification('Введите шесть цифр HEX, например #207A68.', 'warning');
+        return;
     }
+    currentInspectorColor = val.toUpperCase();
+    renderColorInspectorDashboard();
 }
 
-function copyColorValue(val, label) {
-    navigator.clipboard.writeText(val);
-    logConsole(`[ЦВЕТ] Скопировано (${label}): ${val}`);
+async function copyColorValue(val, label) {
+    try {
+        await navigator.clipboard.writeText(val);
+        showNotification(label + ': ' + val, 'success', 1800, 'Скопировано');
+    } catch {
+        showNotification('Нет доступа к буферу обмена.', 'error');
+    }
 }
 
 // ==========================================================================
@@ -3722,7 +3696,7 @@ async function renderKeepAwakeDashboard() {
     const mode = awakeStatusCache.mode || 'off';
     const remSecs = awakeStatusCache.remaining_secs || 0;
 
-    let remStr = 'Бесконечно (до отключения)';
+    let remStr = 'До отключения';
     if (remSecs > 0) {
         const h = Math.floor(remSecs / 3600);
         const m = Math.floor((remSecs % 3600) / 60);
@@ -3732,14 +3706,10 @@ async function renderKeepAwakeDashboard() {
 
     const mac = isMacOS();
     const platformLabel = mac ? 'macOS' : 'Windows';
-    const activeTitle = mac
-        ? 'Режим бодрствования активен (Caffeine / Amphetamine mode)'
-        : 'Режим бодрствования активен (PowerToys Awake / Win32 API)';
-    const inactiveTitle = `Режим сна: Стандартный ${platformLabel}`;
-    const inactiveSub = mac
-        ? 'Система переходит в спящий режим по правилам энергосбережения macOS'
-        : 'Система переходит в спящий режим по схеме электропитания Windows';
-    const turnOffSub = `Стандартный сон ${platformLabel}`;
+    const activeTitle = 'Сон отключён';
+    const inactiveTitle = 'Обычный режим';
+    const inactiveSub = `Параметры сна задаёт ${platformLabel}.`;
+    const turnOffSub = 'Вернуть настройки системы';
 
     container.innerHTML = `
         <div class="keep-awake-wrap">
@@ -3750,7 +3720,7 @@ async function renderKeepAwakeDashboard() {
                     </div>
                     <div>
                         <div class="awake-hero-title">${isActive ? activeTitle : inactiveTitle}</div>
-                        <div class="awake-hero-sub">${isActive ? `Дисплей и система защищены от засыпания • Осталось: <strong id="awake-countdown" style="color: var(--accent-emerald); font-family: var(--font-mono);">${remStr}</strong>` : inactiveSub}</div>
+                    <div class="awake-hero-sub">${isActive ? `<strong id="awake-countdown" style="color: var(--accent-emerald); font-family: var(--font-mono);">${remStr}</strong>` : inactiveSub}</div>
                     </div>
                 </div>
 
@@ -3762,33 +3732,33 @@ async function renderKeepAwakeDashboard() {
             </div>
 
             <div class="card" style="padding: 16px;">
-                <div class="card-title" style="margin-bottom: 12px;">Выберите режим бодрствования:</div>
+                <div class="card-title" style="margin-bottom: 12px;">Не переходить в спящий режим</div>
                 <div class="awake-modes-grid">
-                    <div class="awake-mode-card ${mode === '30m' ? 'active' : ''}" onclick="changeKeepAwakeMode('30m')">
+                    <div role="button" tabindex="0" class="awake-mode-card ${mode === '30m' ? 'active' : ''}" onclick="changeKeepAwakeMode('30m')">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 20px; height: 20px; margin-bottom: 4px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                         <span class="awake-mode-title">30 минут</span>
                         <span class="awake-mode-sub">Короткие сборки</span>
                     </div>
 
-                    <div class="awake-mode-card ${mode === '1h' ? 'active' : ''}" onclick="changeKeepAwakeMode('1h')">
+                    <div role="button" tabindex="0" class="awake-mode-card ${mode === '1h' ? 'active' : ''}" onclick="changeKeepAwakeMode('1h')">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 20px; height: 20px; margin-bottom: 4px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                         <span class="awake-mode-title">1 час</span>
                         <span class="awake-mode-sub">Рендеринг видео</span>
                     </div>
 
-                    <div class="awake-mode-card ${mode === '2h' ? 'active' : ''}" onclick="changeKeepAwakeMode('2h')">
+                    <div role="button" tabindex="0" class="awake-mode-card ${mode === '2h' ? 'active' : ''}" onclick="changeKeepAwakeMode('2h')">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 20px; height: 20px; margin-bottom: 4px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                         <span class="awake-mode-title">2 часа</span>
                         <span class="awake-mode-sub">Долгие скачивания</span>
                     </div>
 
-                    <div class="awake-mode-card ${mode === 'infinite' ? 'active' : ''}" onclick="changeKeepAwakeMode('infinite')">
+                    <div role="button" tabindex="0" class="awake-mode-card ${mode === 'infinite' ? 'active' : ''}" onclick="changeKeepAwakeMode('infinite')">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 20px; height: 20px; margin-bottom: 4px;"><path d="M18.178 8c5.096 0 5.096 8 0 8-2.68 0-4.708-2.528-6.178-4-1.47 1.472-3.498 4-6.178 4-5.096 0-5.096-8 0-8 2.68 0 4.708 2.528 6.178 4 1.47-1.472 3.498-4 6.178-4z"></path></svg>
-                        <span class="awake-mode-title">Бесконечно</span>
+                        <span class="awake-mode-title">Без таймера</span>
                         <span class="awake-mode-sub">Пока открыт ToolHub</span>
                     </div>
 
-                    <div class="awake-mode-card ${mode === 'off' ? 'active' : ''}" onclick="changeKeepAwakeMode('off')">
+                    <div role="button" tabindex="0" class="awake-mode-card ${mode === 'off' ? 'active' : ''}" onclick="changeKeepAwakeMode('off')">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 20px; height: 20px; margin-bottom: 4px; stroke: #f87171;"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
                         <span class="awake-mode-title" style="color: #f87171;">Выключить</span>
                         <span class="awake-mode-sub">${turnOffSub}</span>
@@ -3798,11 +3768,12 @@ async function renderKeepAwakeDashboard() {
         </div>
     `;
 
-    startAwakeCountdownTicker();
+    if (container.isConnected) startAwakeCountdownTicker();
 }
 
 function startAwakeCountdownTicker() {
     if (awakeTimerId) clearInterval(awakeTimerId);
+    if (!awakeStatusCache.is_active || awakeStatusCache.remaining_secs <= 0) return;
     awakeTimerId = setInterval(() => {
         if (!awakeStatusCache.is_active || awakeStatusCache.remaining_secs <= 0) {
             return;
@@ -3817,6 +3788,7 @@ function startAwakeCountdownTicker() {
             el.innerText = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
         if (awakeStatusCache.remaining_secs === 0) {
+            clearInterval(awakeTimerId);
             renderKeepAwakeDashboard();
         }
     }, 1000);
@@ -3905,35 +3877,8 @@ function getAppTypeBadge(type) {
     }
 }
 
-function renderUninstallerDashboard() {
-    const container = document.getElementById('uninstaller-container');
-    if (!container) return;
-
-    if (!hasLoadedApps && !isScanningApps) {
-        container.innerHTML = `
-            <div style="text-align: center; color: var(--text-dim); padding: 50px 20px;">
-                <div style="display: inline-block; width: 28px; height: 28px; border: 2px solid var(--accent-emerald); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;"></div>
-                <div style="font-size: 13px; font-weight: 600; color: var(--text-high);">Сканирование установленных программ...</div>
-                <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Мгновенный опрос реестра Windows HKLM/HKCU</div>
-            </div>
-        `;
-        setTimeout(() => refreshInstalledApps(), 10);
-        return;
-    }
-
-    if (isScanningApps && installedAppsCache.length === 0) {
-        container.innerHTML = `
-            <div style="text-align: center; color: var(--text-dim); padding: 50px 20px;">
-                <div style="display: inline-block; width: 28px; height: 28px; border: 2px solid var(--accent-emerald); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;"></div>
-                <div style="font-size: 13px; font-weight: 600; color: var(--text-high);">Сканирование установленных программ...</div>
-                <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Мгновенный опрос реестра Windows HKLM/HKCU</div>
-            </div>
-        `;
-        return;
-    }
-
-    // Filter apps
-    let filtered = installedAppsCache.filter(app => {
+function visibleApps() {
+    return installedAppsCache.filter(app => {
         // Tab filter
         if (currentUninstTab === 'win32' && app.app_type === 'uwp') return false;
         if (currentUninstTab === 'uwp' && app.app_type !== 'uwp') return false;
@@ -3952,12 +3897,43 @@ function renderUninstallerDashboard() {
 
         return true;
     });
+}
+
+function renderUninstallerDashboard() {
+    const container = document.getElementById('uninstaller-container');
+    if (!container) return;
+
+    if (!hasLoadedApps && !isScanningApps) {
+        container.innerHTML = `
+            <div style="text-align: center; color: var(--text-dim); padding: 50px 20px;">
+                <div style="display: inline-block; width: 28px; height: 28px; border: 2px solid var(--accent-emerald); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;"></div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-high);">Сканирование установленных программ...</div>
+                <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Чтение списка приложений</div>
+            </div>
+        `;
+        setTimeout(() => refreshInstalledApps(), 10);
+        return;
+    }
+
+    if (isScanningApps && installedAppsCache.length === 0) {
+        container.innerHTML = `
+            <div style="text-align: center; color: var(--text-dim); padding: 50px 20px;">
+                <div style="display: inline-block; width: 28px; height: 28px; border: 2px solid var(--accent-emerald); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;"></div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-high);">Сканирование установленных программ...</div>
+                <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Чтение списка приложений</div>
+            </div>
+        `;
+        return;
+    }
+
+    const filtered = visibleApps();
+
 
     // Compute stats
     const totalApps = installedAppsCache.filter(a => !a.is_system_component).length;
     let totalSizeKb = 0;
-    installedAppsCache.forEach(a => {
-        if (!a.is_system_component && a.estimated_size_kb) {
+    filtered.forEach(a => {
+        if (a.estimated_size_kb) {
             totalSizeKb += a.estimated_size_kb;
         }
     });
@@ -3978,16 +3954,16 @@ function renderUninstallerDashboard() {
         <div class="uninst-dashboard-wrap">
             <div class="uninst-toolbar">
                 <div class="uninst-filter-tabs">
-                    <button type="button" class="uninst-filter-btn ${currentUninstTab === 'all' ? 'active' : ''}" onclick="filterUninstTab('all')">Все программы (${totalApps})</button>
+                    <button type="button" class="uninst-filter-btn ${currentUninstTab === 'all' ? 'active' : ''}" onclick="filterUninstTab('all')">Все (${totalApps})</button>
                     <button type="button" class="uninst-filter-btn ${currentUninstTab === 'win32' ? 'active' : ''}" onclick="filterUninstTab('win32')">Win32 / MSI</button>
-                    <button type="button" class="uninst-filter-btn ${currentUninstTab === 'uwp' ? 'active' : ''}" onclick="filterUninstTab('uwp')">Windows Store / UWP</button>
+                    <button type="button" class="uninst-filter-btn ${currentUninstTab === 'uwp' ? 'active' : ''}" onclick="filterUninstTab('uwp')">Store</button>
                     <button type="button" class="uninst-filter-btn ${currentUninstTab === 'system' ? 'active' : ''}" onclick="filterUninstTab('system')">Системные</button>
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <div class="uninst-search-box">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 13px; height: 13px; color: var(--text-dim);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="text" placeholder="Поиск по названию или издателю..." oninput="filterUninstSearch(this.value)" value="${escapeAttr(currentUninstSearch)}">
+                        <input type="search" aria-label="Поиск программ" placeholder="Название, издатель, версия или путь" oninput="filterUninstSearch(this.value)" value="${escapeAttr(currentUninstSearch)}">
                     </div>
                     <button type="button" class="mini-tool-btn" onclick="refreshInstalledApps()" title="Обновить список программ">
                         <svg class="icon" viewBox="0 0 24 24" style="width: 14px; height: 14px;"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
@@ -3996,7 +3972,7 @@ function renderUninstallerDashboard() {
             </div>
 
             <div class="uninst-stats-bar">
-                <div>Найдено: <span class="uninst-stats-pill">${filtered.length}</span> из ${totalApps} программ</div>
+                <div>Найдено: <span class="uninst-stats-pill">${filtered.length}</span> </div>
                 <div>Общий объём: <span class="uninst-stats-pill">${formatSizeKb(totalSizeKb)}</span></div>
             </div>
 
@@ -4005,7 +3981,7 @@ function renderUninstallerDashboard() {
                     <thead>
                         <tr>
                             <th style="width: 36px; text-align: center;">
-                                <input type="checkbox" onchange="toggleSelectAllFiltered(this.checked)" ${allCurrentSelected ? 'checked' : ''} style="cursor: pointer;">
+                                <input type="checkbox" aria-label="Выбрать видимые программы" onchange="toggleSelectAllFiltered(this.checked)" ${allCurrentSelected ? 'checked' : ''} style="cursor: pointer;">
                             </th>
                             <th>Программа</th>
                             <th style="width: 140px;">Издатель</th>
@@ -4034,7 +4010,7 @@ function renderUninstallerDashboard() {
             html += `
                 <tr class="${isSelected ? 'selected' : ''}">
                     <td style="text-align: center;">
-                        <input type="checkbox" onchange="toggleSelectApp('${escapeAttr(app.id)}')" ${isSelected ? 'checked' : ''} style="cursor: pointer;">
+                        <input type="checkbox" aria-label="${escapeHtml(app.name)}" onchange="toggleSelectApp('${escapeAttr(app.id)}')" ${isSelected ? 'checked' : ''} style="cursor: pointer;">
                     </td>
                     <td>
                         <div class="uninst-app-title">
@@ -4053,7 +4029,7 @@ function renderUninstallerDashboard() {
                     </td>
                     <td style="text-align: right;">
                         <div class="uninst-actions" style="justify-content: flex-end;">
-                            <button type="button" class="uninst-btn-subtle" onclick="openLeftoversModal('${escapeAttr(app.id)}')" title="Найти оставшиеся файлы и кэш">Хвосты</button>
+                            <button type="button" class="uninst-btn-subtle" onclick="openLeftoversModal('${escapeAttr(app.id)}')" title="Найти оставшиеся файлы и кэш">Остатки</button>
                             <button type="button" class="uninst-btn-danger" onclick="executeSingleUninstall('${escapeAttr(app.id)}')" title="Тихое удаление через автоподстановку флагов">Удалить</button>
                         </div>
                     </td>
@@ -4072,17 +4048,17 @@ function renderUninstallerDashboard() {
                 <div class="uninst-floating-bar">
                     <div class="uninst-floating-info">
                         <span class="uninst-floating-count">${selectedCount}</span>
-                        <span>Выбрано: <strong>${selectedCount}</strong> программ (~${formatSizeKb(selectedSizeKb)})</span>
+                        <span>Выбрано · ${formatSizeKb(selectedSizeKb)}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 11.5px;" onclick="executeBatchUninstall(false)">
-                            🚀 Тихое удаление
+                            Удалить без диалогов
                         </button>
                         <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 11.5px; background: #059669;" onclick="executeBatchUninstall(true)">
-                            🧹 Снос + зачистка хвостов
+                            Удалить и очистить
                         </button>
                         <button type="button" class="uninst-btn-subtle" style="padding: 6px 10px;" onclick="clearAppSelection()">
-                            ✕ Сбросить
+                            Снять выбор
                         </button>
                     </div>
                 </div>
@@ -4090,7 +4066,17 @@ function renderUninstallerDashboard() {
         </div>
     `;
 
+    const focused = document.activeElement;
+    const restoreSearch = focused.matches('.uninst-search-box input');
+    const scroll = container.querySelector('.uninst-table-container');
     container.innerHTML = html;
+    if (restoreSearch) {
+        const input = container.querySelector('.uninst-search-box input');
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(focused.selectionStart, focused.selectionEnd);
+    }
+    if (scroll && !restoreSearch) container.querySelector('.uninst-table-container').scrollTo(scroll.scrollLeft, scroll.scrollTop);
+    container.querySelector('thead input').indeterminate = !allCurrentSelected && filtered.some(app => selectedAppIds.has(app.id));
 }
 
 async function refreshInstalledApps() {
@@ -4100,6 +4086,8 @@ async function refreshInstalledApps() {
         logConsole('[ДЕИНСТАЛЛЯТОР] Сканирование установленных программ...');
         const apps = await appIpc.invoke('get_installed_apps');
         installedAppsCache = apps || [];
+        const available = new Set(installedAppsCache.map(app => app.id));
+        for (const id of selectedAppIds) if (!available.has(id)) selectedAppIds.delete(id);
         hasLoadedApps = true;
         logConsole(`[ДЕИНСТАЛЛЯТОР] Обнаружено ${installedAppsCache.length} установленных программ`);
     } catch (err) {
@@ -4132,20 +4120,7 @@ function toggleSelectApp(id) {
 }
 
 function toggleSelectAllFiltered(checked) {
-    let filtered = installedAppsCache.filter(app => {
-        if (currentUninstTab === 'win32' && app.app_type === 'uwp') return false;
-        if (currentUninstTab === 'uwp' && app.app_type !== 'uwp') return false;
-        if (currentUninstTab === 'system' && !app.is_system_component) return false;
-        if (currentUninstTab !== 'system' && app.is_system_component) return false;
-        if (currentUninstSearch) {
-            const q = currentUninstSearch.toLowerCase();
-            const matchName = app.name.toLowerCase().includes(q);
-            const matchPub = (app.publisher || '').toLowerCase().includes(q);
-            if (!matchName && !matchPub) return false;
-        }
-        return true;
-    });
-
+    const filtered = visibleApps();
     if (checked) {
         filtered.forEach(a => selectedAppIds.add(a.id));
     } else {
@@ -4187,9 +4162,10 @@ async function executeBatchUninstall(cleanResidues) {
     if (selectedAppIds.size === 0 || isBatchRunning) return;
 
     const count = selectedAppIds.size;
-    const confirmMsg = cleanResidues
-        ? `Выбрано ${count} программ для полного тихого удаления С ЗАЧИСТКОЙ ХВОСТОВ в AppData/ProgramData.\nПродолжить?`
-        : `Выбрано ${count} программ для тихого удаления.\nПродолжить?`;
+    const selectedNames = installedAppsCache.filter(app => selectedAppIds.has(app.id)).map(app => app.name);
+    const summary = selectedNames.slice(0, 8).join('\n') + (count > 8 ? `\nЕщё ${count - 8}` : '');
+    const confirmMsg = `Удалить выбранные программы (${count}) без дополнительных диалогов?\n\n${summary}` +
+        (cleanResidues ? '\n\nТакже будут удалены оставшиеся файлы в AppData и ProgramData.' : '');
 
     if (!confirm(confirmMsg)) {
         return;
@@ -4199,7 +4175,7 @@ async function executeBatchUninstall(cleanResidues) {
     const ids = Array.from(selectedAppIds);
 
     showNotification(`Запущено пакетное удаление ${count} программ...`, 'info', 5000);
-    logConsole(`[ПАКЕТНЫЙ КИЛЛЕР] Начало удаления ${count} приложений...`);
+    logConsole(`[УДАЛЕНИЕ] Выбрано: ${count}`);
 
     try {
         const results = await appIpc.invoke('batch_uninstall', {
@@ -4229,7 +4205,7 @@ async function executeBatchUninstall(cleanResidues) {
         if (cleanedTotal > 0) msg += `. Зачищено ${cleanedTotal} остаточных папок`;
 
         showNotification(msg, successCount > 0 ? 'success' : 'warning', 6000);
-        logConsole(`[ПАКЕТНЫЙ КИЛЛЕР] ${msg}`);
+        logConsole(`[УДАЛЕНИЕ] ${msg}`);
     } catch (err) {
         showNotification(`Ошибка пакетного удаления: ${err}`, 'error', 6000);
         logConsole(`[ОШИБКА ПАКЕТНОГО УДАЛЕНИЯ] ${err}`);
@@ -4244,7 +4220,7 @@ async function openLeftoversModal(appId) {
     if (!app) return;
 
     currentLeftoverAppName = app.name;
-    showNotification(`Поиск хвостов для "${app.name}"...`, 'info', 2000);
+    showNotification(`Поиск остатков для "${app.name}"...`, 'info', 2000);
 
     try {
         const items = await appIpc.invoke('scan_app_leftovers', {
@@ -4254,7 +4230,7 @@ async function openLeftoversModal(appId) {
         currentLeftoversList = items || [];
         renderLeftoversModal();
     } catch (err) {
-        showNotification(`Ошибка сканирования хвостов: ${err}`, 'error');
+        showNotification(`Ошибка сканирования остатков: ${err}`, 'error');
     }
 }
 
@@ -4275,8 +4251,7 @@ function renderLeftoversModal() {
         bodyHtml = `
             <div style="text-align: center; color: var(--text-dim); padding: 30px;">
                 <svg class="icon" viewBox="0 0 24 24" style="width: 32px; height: 32px; stroke: var(--accent-emerald); margin-bottom: 10px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <div style="font-weight: 600; color: var(--text-high);">Остаточного мусора не обнаружено</div>
-                <div style="font-size: 11.5px; margin-top: 4px;">В папках AppData, LocalAppData и ProgramData чисто.</div>
+                <div style="font-weight: 600; color: var(--text-high);">Оставшихся файлов не найдено</div>
             </div>
         `;
     } else {
@@ -4288,11 +4263,11 @@ function renderLeftoversModal() {
 
         currentLeftoversList.forEach((item, idx) => {
             const confClass = item.confidence === 'high' ? 'uninst-confidence-high' : 'uninst-confidence-medium';
-            const confLabel = item.confidence === 'high' ? 'Точный матч' : 'Похожая папка';
+            const confLabel = item.confidence === 'high' ? 'Точное совпадение' : 'Похожая папка';
 
             bodyHtml += `
                 <div class="uninst-leftover-item">
-                    <input type="checkbox" id="leftover-cb-${idx}" checked style="cursor: pointer;">
+                    <input type="checkbox" id="leftover-cb-${idx}" aria-label="${escapeHtml(item.path)}" ${item.confidence === 'high' ? 'checked' : ''} style="cursor: pointer;">
                     <div style="flex: 1; min-width: 0;">
                         <div class="uninst-leftover-path">${escapeHtml(item.path)}</div>
                         <div style="font-size: 10.5px; color: var(--text-dim); margin-top: 2px;">
@@ -4306,12 +4281,12 @@ function renderLeftoversModal() {
     }
 
     overlay.innerHTML = `
-        <div class="uninst-modal-box">
+        <div class="uninst-modal-box" role="dialog" aria-modal="true" aria-label="Оставшиеся файлы">
             <div class="uninst-modal-header">
                 <div style="font-size: 13.5px; font-weight: 700; color: var(--text-high);">
-                    Хвосты и кэш: ${escapeHtml(currentLeftoverAppName)}
+                    Оставшиеся файлы и кэш: ${escapeHtml(currentLeftoverAppName)}
                 </div>
-                <button type="button" class="mini-tool-btn" onclick="closeLeftoversModal()">✕</button>
+                <button type="button" class="mini-tool-btn" aria-label="Закрыть" onclick="closeLeftoversModal()">&times;</button>
             </div>
             <div class="uninst-modal-body">
                 ${bodyHtml}
@@ -4328,6 +4303,17 @@ function renderLeftoversModal() {
     `;
 
     document.body.appendChild(overlay);
+    const clean = overlay.querySelector('.btn-primary');
+    if (clean) {
+        const updateTotal = () => {
+            const selected = currentLeftoversList.filter((_, idx) => overlay.querySelector(`#leftover-cb-${idx}`).checked);
+            const bytes = selected.reduce((sum, item) => sum + (item.size_bytes || 0), 0);
+            clean.disabled = selected.length === 0;
+            clean.textContent = `Удалить выбранное (${formatBytes(bytes)})`;
+        };
+        overlay.addEventListener('change', updateTotal);
+        updateTotal();
+    }
 }
 
 function closeLeftoversModal() {
@@ -4359,7 +4345,7 @@ async function cleanSelectedLeftovers() {
         showNotification(`Удалено ${res.deleted_count} элементов, освобождено ${freedStr}`, 'success', 5000);
         logConsole(`[ОЧИСТКА ХВОСТОВ] Удалено ${res.deleted_count} папок, освобождено ${freedStr}`);
     } catch (err) {
-        showNotification(`Ошибка очистки хвостов: ${err}`, 'error');
+        showNotification(`Ошибка очистки остатков: ${err}`, 'error');
     }
 }
 
